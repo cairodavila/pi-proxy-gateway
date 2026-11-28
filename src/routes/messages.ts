@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from "http";
 import type { AssistantMessage, Api, Model } from "@earendil-works/pi-ai";
 import { streamSimple as piAiStreamSimple } from "@earendil-works/pi-ai/compat";
 import { toThinkingLevel, toToolChoice, toReasoningSummary, reasoningSummaryHook, compact } from "../convert/usage.js";
+import { priorTurnCacheHook } from "../convert/cache.js";
 import { planPassthrough, chainHooks, UnsupportedParamError, type Passthrough } from "../convert/passthrough.js";
 import type { ProxyConfig, AnthropicMessagesRequest } from "../types.js";
 import { resolveModelAlias } from "../config.js";
@@ -89,7 +90,7 @@ export async function handleMessages(
 		temperature: b.temperature,
 		reasoning,
 		toolChoice: toToolChoice(b.tool_choice),
-		onPayload: chainHooks(passthrough.hook, reasoningSummaryHook(toReasoningSummary(config.reasoningSummary))),
+		onPayload: chainHooks(passthrough.hook, priorTurnCacheHook, reasoningSummaryHook(toReasoningSummary(config.reasoningSummary))),
 		signal,
 	});
 	const streamSimple = typeof registry.streamSimple === "function"

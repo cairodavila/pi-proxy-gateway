@@ -1,5 +1,9 @@
 # changelog
 
+## unreleased
+
+- Anthropic prompt caching survives clients that add per-turn context to the latest user message (Open WebUI memory and time filters). a cache breakpoint now also sits on the reply before the latest user turn, so the next turn reads the conversation from cache instead of writing it all again. on OAuth logins, which already use all four breakpoints, it takes the identity block's, which only cached a prefix of the system prompt's
+
 ## 0.4.1
 
 - per-tool `strict` no longer gets a 400 on models outside the Anthropic, OpenAI chat and Responses APIs (Google, Mistral, Bedrock, extension providers such as antigravity-acp). pi applies it where the API supports it and skips it where it doesn't

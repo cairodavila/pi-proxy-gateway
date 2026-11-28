@@ -10,6 +10,7 @@ import { resolveModelAlias } from "../config.js";
 import { convertOpenAIMessages, convertOpenAITools } from "../convert/openai-to-piai.js";
 import { eventToSSEChunks, eventToNonStreamingResponse, ToolCallIndexTracker } from "../convert/piai-to-openai.js";
 import { toOpenAIUsage, toThinkingLevel, toToolChoice, toReasoningSummary, reasoningSummaryHook, compact } from "../convert/usage.js";
+import { priorTurnCacheHook } from "../convert/cache.js";
 import { planPassthrough, chainHooks, UnsupportedParamError, type Passthrough } from "../convert/passthrough.js";
 import { readBody, jsonResponse, errorResponse, providerErrorStatus } from "../server.js";
 import { logRequest, type RequestLogger } from "../logging.js";
@@ -93,7 +94,7 @@ export async function handleCompletions(
 		// Open WebUI sends X-OpenWebUI-Chat-Id when ENABLE_FORWARD_USER_INFO_HEADERS is on.
 		sessionId: headerValue(req, "x-openwebui-chat-id") || headerValue(req, "x-session-id"),
 		// Codex/Responses: request reasoning.summary overrides the configured summary mode.
-		onPayload: chainHooks(passthrough.hook, reasoningSummaryHook(toReasoningSummary(b.reasoning?.summary) ?? toReasoningSummary(config.reasoningSummary))),
+		onPayload: chainHooks(passthrough.hook, priorTurnCacheHook, reasoningSummaryHook(toReasoningSummary(b.reasoning?.summary) ?? toReasoningSummary(config.reasoningSummary))),
 		signal,
 	});
 	// Prefer the registry: it resolves auth and runs extension-registered provider streams
