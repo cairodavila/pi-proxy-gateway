@@ -34,7 +34,8 @@ function countBreakpoints(payload: { tools?: unknown; system?: unknown; messages
 export function priorTurnCacheHook(payload: any, model?: any) {
 	if (model?.api !== "anthropic-messages" || !Array.isArray(payload?.messages)) return payload;
 	const msgs: Message[] = payload.messages;
-	const cacheControl = blocks(msgs.at(-1)?.content).at(-1)?.cache_control;
+	// Not necessarily on the last message: pi can append an empty system message after it.
+	const cacheControl = msgs.flatMap(m => blocks(m.content)).findLast(b => b.cache_control)?.cache_control;
 	if (!cacheControl) return payload;
 
 	const turn = msgs.findLastIndex(isUserTurn);

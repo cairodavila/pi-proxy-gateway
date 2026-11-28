@@ -22,6 +22,19 @@ describe("priorTurnCacheHook", () => {
 		expect(payload.messages[1].content[1]).toMatchObject({ cache_control: cc });
 	});
 
+	it("still works when pi appends an empty system message after the user turn", () => {
+		const payload = {
+			messages: [
+				{ role: "user", content: "a" },
+				{ role: "assistant", content: [{ type: "text", text: "answer" }] },
+				{ role: "user", content: [{ type: "text", text: "b + <memory>", cache_control: cc }] },
+				{ role: "system", content: [] },
+			],
+		};
+		priorTurnCacheHook(payload, anthropic);
+		expect(marked(payload)).toEqual(["1:text", "2:text"]);
+	});
+
 	it("in a tool loop marks the reply before the user turn, not the tool call", () => {
 		const payload = {
 			messages: [
