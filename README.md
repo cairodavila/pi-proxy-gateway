@@ -86,7 +86,7 @@ there's no `/v1/responses` endpoint. use chat completions.
 
 the gateway converts these itself:
 
-- **messages** with text, images, tool calls and tool results, and **tools**
+- **messages** with text, images, tool calls and tool results, and **tools**. OpenAI-format requests can also carry audio (`input_audio`) and video (`video_url` with a base64 `data:` URL), for models that accept them
 - **reasoning**: `reasoning_effort` (or `reasoning.effort`) from OpenAI clients, `output_config.effort` or `thinking` from Anthropic clients. pi clamps it to what each model supports. if you don't send it, pi uses the model's default.
 - **max tokens**: `max_tokens` or `max_completion_tokens`. pi sends whichever field the provider wants.
 - **usage**: `prompt_tokens` includes cached tokens, with `cached_tokens`, `reasoning_tokens` and `cost` in the details. `cost` is the billed amount when the provider reports one (then `cost_from_provider: true`), otherwise pi's estimate. set `stream_options.include_usage` to `false` to skip it.

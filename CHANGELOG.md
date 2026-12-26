@@ -2,6 +2,7 @@
 
 ## unreleased
 
+- OpenAI chat requests can carry audio (`input_audio`) and video (`video_url` as a base64 `data:` URL). they reach OpenAI-compatible providers, Codex (audio only) and antigravity-acp; a model that can't take them answers with the provider's error. video links get a 400
 - Anthropic prompt caching survives clients that add per-turn context to the latest user message (Open WebUI memory and time filters). a cache breakpoint now also sits on the reply before the latest user turn, so the next turn reads the conversation from cache instead of writing it all again. on OAuth logins, which already use all four breakpoints, it takes the identity block's, which only cached a prefix of the system prompt's
 
 ## 0.4.1

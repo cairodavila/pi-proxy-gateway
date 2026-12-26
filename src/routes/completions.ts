@@ -7,6 +7,7 @@ import type { AssistantMessage, Api, Model } from "@earendil-works/pi-ai";
 import { streamSimple as piAiStreamSimple } from "@earendil-works/pi-ai/compat";
 import type { ProxyConfig, OpenAIChatRequest } from "../types.js";
 import { resolveModelAlias } from "../config.js";
+import { mediaHook } from "../convert/media.js";
 import { convertOpenAIMessages, convertOpenAITools } from "../convert/openai-to-piai.js";
 import { eventToSSEChunks, eventToNonStreamingResponse, ToolCallIndexTracker } from "../convert/piai-to-openai.js";
 import { toOpenAIUsage, toThinkingLevel, toToolChoice, toReasoningSummary, reasoningSummaryHook, compact } from "../convert/usage.js";
@@ -59,8 +60,10 @@ export async function handleCompletions(
 	// Resolve API key
 	// Fields the route doesn't convert: forwarded as is, translated, or rejected with a 400.
 	let passthrough: Passthrough;
+	let converted: ReturnType<typeof convertOpenAIMessages>;
 	try {
 		passthrough = planPassthrough("openai", body as any, model.api);
+		converted = convertOpenAIMessages(body.messages);
 	} catch (err) {
 		if (!(err instanceof UnsupportedParamError)) throw err;
 		logRequest(logger, { method: "POST", path: "/v1/chat/completions", model: modelSpec, status: 400, startTime, error: err.message });
@@ -72,8 +75,7 @@ export async function handleCompletions(
 		return errorResponse(res, 401, `No API key for model "${modelSpec}": ${authResult.error}`);
 	}
 
-	// Convert messages and tools
-	const { systemPrompt, messages } = convertOpenAIMessages(body.messages);
+	const { systemPrompt, messages } = converted;
 	const context: any = { systemPrompt, messages };
 	if (body.tools?.length) {
 		context.tools = convertOpenAITools(body.tools);
@@ -94,7 +96,7 @@ export async function handleCompletions(
 		// Open WebUI sends X-OpenWebUI-Chat-Id when ENABLE_FORWARD_USER_INFO_HEADERS is on.
 		sessionId: headerValue(req, "x-openwebui-chat-id") || headerValue(req, "x-session-id"),
 		// Codex/Responses: request reasoning.summary overrides the configured summary mode.
-		onPayload: chainHooks(passthrough.hook, priorTurnCacheHook, reasoningSummaryHook(toReasoningSummary(b.reasoning?.summary) ?? toReasoningSummary(config.reasoningSummary))),
+		onPayload: chainHooks(passthrough.hook, mediaHook, priorTurnCacheHook, reasoningSummaryHook(toReasoningSummary(b.reasoning?.summary) ?? toReasoningSummary(config.reasoningSummary))),
 		signal,
 	});
 	// Prefer the registry: it resolves auth and runs extension-registered provider streams

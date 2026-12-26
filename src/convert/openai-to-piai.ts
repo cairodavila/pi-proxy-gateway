@@ -14,6 +14,7 @@ import type {
 	Api,
 } from "@earendil-works/pi-ai";
 import type { OpenAIMessage, OpenAIContentPart, OpenAITool } from "../types.js";
+import { convertMediaPart } from "./media.js";
 
 /**
  * Convert an array of OpenAI messages into a pi-ai Context
@@ -126,6 +127,9 @@ function convertUserContent(content: string | OpenAIContentPart[] | null): strin
 			if (match) {
 				parts.push({ type: "image", mimeType: match[1], data: match[2] });
 			}
+		} else {
+			const media = convertMediaPart(part);
+			if (media) parts.push(media);
 		}
 	}
 	return parts.length === 1 && parts[0].type === "text" ? parts[0].text : parts;
