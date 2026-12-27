@@ -11,6 +11,7 @@ import { planPassthrough, chainHooks, UnsupportedParamError, type Passthrough } 
 import type { ProxyConfig, AnthropicMessagesRequest } from "../types.js";
 import { resolveModelAlias } from "../config.js";
 import { convertAnthropicMessages, convertAnthropicTools } from "../convert/anthropic-to-piai.js";
+import { shrinkImages } from "../convert/images.js";
 import { eventToAnthropicSSE, eventToAnthropicResponse, AnthropicBlockTracker } from "../convert/piai-to-anthropic.js";
 import { readBody, jsonResponse, errorResponse, providerErrorStatus } from "../server.js";
 import { logRequest, type RequestLogger } from "../logging.js";
@@ -73,6 +74,7 @@ export async function handleMessages(
 
 	// Convert messages and tools
 	const { systemPrompt, messages } = convertAnthropicMessages(body);
+	await shrinkImages(messages);
 	const context: any = { systemPrompt, messages };
 	if (body.tools?.length) {
 		context.tools = convertAnthropicTools(body.tools);

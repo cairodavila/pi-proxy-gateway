@@ -7,6 +7,7 @@ import type { AssistantMessage, Api, Model } from "@earendil-works/pi-ai";
 import { streamSimple as piAiStreamSimple } from "@earendil-works/pi-ai/compat";
 import type { ProxyConfig, OpenAIChatRequest } from "../types.js";
 import { resolveModelAlias } from "../config.js";
+import { shrinkImages } from "../convert/images.js";
 import { mediaHook } from "../convert/media.js";
 import { convertOpenAIMessages, convertOpenAITools } from "../convert/openai-to-piai.js";
 import { eventToSSEChunks, eventToNonStreamingResponse, ToolCallIndexTracker } from "../convert/piai-to-openai.js";
@@ -76,6 +77,7 @@ export async function handleCompletions(
 	}
 
 	const { systemPrompt, messages } = converted;
+	await shrinkImages(messages);
 	const context: any = { systemPrompt, messages };
 	if (body.tools?.length) {
 		context.tools = convertOpenAITools(body.tools);
