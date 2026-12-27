@@ -1,6 +1,6 @@
 # changelog
 
-## unreleased
+## 0.4.2
 
 - images wider or taller than 2576 px are scaled down to that before they reach the model. clients such as Open WebUI send tool images at full size, and Anthropic answers 400 once a request has more than 20 images and one of them is over 3000 px, which left the chat stuck
 - running `/reload` in the pi that owns the port no longer hands it to another pi. the others now take over after two checks in a row (15 to 30 seconds) find it free, instead of on the first one
