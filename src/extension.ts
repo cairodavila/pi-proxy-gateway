@@ -2,6 +2,7 @@
  * Extension lifecycle — entry point for pi
  */
 
+import { connect } from "node:net";
 import type { Model, Api } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { loadConfig } from "./config.js";
@@ -18,16 +19,28 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	// Every pi instance loads this extension, but only one can own the port. The others
-	// retry quietly, so if the owner exits, another running instance takes over.
-	const RETRY_MS = 15000;
+	// check quietly, so if the owner exits, another running instance takes over.
+	const CHECK_MS = 15000;
+	const host = config.host || "127.0.0.1";
 	let listening = false;
 	let stopped = false;
-	let retryTimer: ReturnType<typeof setTimeout> | undefined;
+	let checkTimer: ReturnType<typeof setTimeout> | undefined;
 	let warned = false;
 
 	const tryListen = () => {
 		if (stopped) return;
-		server.listen(config.port, config.host || "127.0.0.1");
+		server.listen(config.port, host);
+	};
+
+	// An owner running /reload frees the port for a few seconds, so one free check isn't enough to take it.
+	const standBy = (wasFree = false) => {
+		if (stopped) return;
+		checkTimer = setTimeout(async () => {
+			const free = await isPortFree(config.port, host);
+			if (free && wasFree) tryListen();
+			else standBy(free);
+		}, CHECK_MS);
+		checkTimer.unref?.();
 	};
 
 	server.on("listening", () => {
@@ -46,10 +59,7 @@ export default function (pi: ExtensionAPI) {
 				console.log(`[proxy-gateway] Port ${config.port} owned by another pi instance; standing by.`);
 				warned = true;
 			}
-			if (!stopped) {
-				retryTimer = setTimeout(tryListen, RETRY_MS);
-				retryTimer.unref?.();
-			}
+			standBy();
 		} else {
 			console.error(`[proxy-gateway] Server error: ${err.message}`);
 		}
@@ -66,7 +76,7 @@ export default function (pi: ExtensionAPI) {
 	// Shutdown server on exit
 	pi.on("session_shutdown", async () => {
 		stopped = true;
-		if (retryTimer) clearTimeout(retryTimer);
+		if (checkTimer) clearTimeout(checkTimer);
 		if (listening) {
 			server.close();
 			console.log(`[proxy-gateway] Server stopped`);
@@ -97,5 +107,16 @@ export default function (pi: ExtensionAPI) {
 			}
 			ctx.ui.notify(lines.join("\n"), "info");
 		},
+	});
+}
+
+function isPortFree(port: number, host: string): Promise<boolean> {
+	return new Promise((resolve) => {
+		const socket = connect(port, host);
+		socket.once("connect", () => {
+			socket.destroy();
+			resolve(false);
+		});
+		socket.once("error", () => resolve(true));
 	});
 }

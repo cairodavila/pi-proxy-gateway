@@ -120,7 +120,7 @@ when the provider rejects a request with a 4xx (a bad parameter, a rate limit), 
 
 ## running several pi instances
 
-every pi you start loads the extension, but only one can use the port. the others wait in the background and check every 15 seconds. if the pi that owns the port closes, another one takes over, so the gateway stays up as long as any pi is running.
+every pi you start loads the extension, but only one can use the port. the others wait in the background and check every 15 seconds. if the pi that owns the port closes, another one takes over once two checks in a row find it free, so the gateway stays up as long as any pi is running. a `/reload` is quicker than that, so the pi that owns the port keeps it.
 
 `/proxy-status` inside pi shows whether that instance is the one serving.
 
